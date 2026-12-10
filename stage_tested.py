@@ -58,6 +58,37 @@ def stage(inputs):
             'files': {name: {'size': (root / name).stat().st_size, 'sha256': digest(root / name)} for name in sorted(names)}}, indent=2))
 
 
+def stage_setup_only(inputs):
+    url, expected, tag = (inputs[k] for k in ('artifact_url', 'artifact_sha256', 'release_tag'))
+    assert re.fullmatch(r'[0-9a-f]{64}', expected)
+    assert re.fullmatch(r'v[0-9A-Za-z._+-]+', tag)
+    parsed = urlparse(url)
+    assert parsed.scheme == 'https' and parsed.hostname.endswith('.blob.core.windows.net')
+    assert os.environ['GITHUB_REPOSITORY'] == 'quocdat21/VSDMS-Releases'
+    print('::add-mask::' + url, flush=True)
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+        archive = root / 'tested.zip'
+        with urllib.request.urlopen(url, timeout=120) as response, archive.open('wb') as output:
+            shutil.copyfileobj(response, output, 1024 * 1024)
+        assert digest(archive) == expected, 'Artifact hash mismatch'
+        setup = root / 'VSDMS_Setup.exe'
+        with zipfile.ZipFile(archive) as z:
+            assert z.namelist().count(setup.name) == 1
+            assert 0 < z.getinfo(setup.name).file_size < 100 * 1024 * 1024
+            with z.open(setup.name) as source, setup.open('wb') as output:
+                shutil.copyfileobj(source, output, 1024 * 1024)
+        gh('release', 'create', tag, '--repo', os.environ['GITHUB_REPOSITORY'], '--draft',
+            '--title', 'VSDMS — sửa riêng bộ cài', '--notes', 'Bộ cài sửa lỗi tạo biểu tượng; giữ nguyên chương trình V2 đã phát hành.')
+        gh('release', 'upload', tag, '--repo', os.environ['GITHUB_REPOSITORY'], str(setup))
+        print(json.dumps({'staged': True, 'setup_only': True, 'published': False,
+            'size': setup.stat().st_size, 'sha256': digest(setup)}, indent=2))
+
+
 if __name__ == '__main__':
     event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
-    stage(event['inputs'])
+    inputs = event['inputs']
+    if str(inputs.get('setup_only', 'false')).lower() == 'true':
+        stage_setup_only(inputs)
+    else:
+        stage(inputs)
