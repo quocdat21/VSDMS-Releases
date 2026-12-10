@@ -1,0 +1,31 @@
+name: Stage tested Windows binaries
+on:
+  workflow_dispatch:
+    inputs:
+      artifact_url:
+        description: Short-lived download URL of the tested binary artifact
+        required: true
+        type: string
+      artifact_sha256:
+        description: SHA-256 recorded by the successful private build
+        required: true
+        type: string
+      release_tag:
+        description: Immutable release tag matching the tested manifest
+        required: true
+        type: string
+permissions:
+  contents: write
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Validate and stage binary files as a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python stage_tested.py
