@@ -14,6 +14,10 @@ on:
         description: Immutable release tag matching the tested manifest
         required: true
         type: string
+      setup_only:
+        description: Stage only the replacement setup, keeping existing program packages
+        type: boolean
+        default: false
 permissions:
   contents: write
 jobs:
