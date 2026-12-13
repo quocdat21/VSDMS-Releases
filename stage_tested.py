@@ -26,7 +26,7 @@ def stage(inputs):
     assert re.fullmatch(r'[0-9a-f]{64}', expected)
     assert re.fullmatch(r'v[0-9A-Za-z._+-]+', tag)
     parsed = urlparse(url)
-    assert parsed.scheme == 'https' and parsed.hostname.endswith('.blob.core.windows.net')
+    assert parsed.scheme == 'https' and (parsed.hostname.endswith('.blob.core.windows.net') or parsed.hostname == 'release-assets.githubusercontent.com')
     print('::add-mask::' + url, flush=True)
     repo = os.environ['GITHUB_REPOSITORY']
     assert repo == 'quocdat21/VSDMS-Releases'
@@ -63,7 +63,7 @@ def stage_setup_only(inputs):
     assert re.fullmatch(r'[0-9a-f]{64}', expected)
     assert re.fullmatch(r'v[0-9A-Za-z._+-]+', tag)
     parsed = urlparse(url)
-    assert parsed.scheme == 'https' and parsed.hostname.endswith('.blob.core.windows.net')
+    assert parsed.scheme == 'https' and (parsed.hostname.endswith('.blob.core.windows.net') or parsed.hostname == 'release-assets.githubusercontent.com')
     assert os.environ['GITHUB_REPOSITORY'] == 'quocdat21/VSDMS-Releases'
     print('::add-mask::' + url, flush=True)
     with tempfile.TemporaryDirectory() as temp:
